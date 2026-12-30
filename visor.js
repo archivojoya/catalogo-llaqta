@@ -295,7 +295,7 @@ function deCosa(k,p){                                          // el lugar de la
  for(let e=0;e<3;e++){o[3*e]=x[e];o[3*e+1]=y[e];o[3*e+2]=z[e]}return o
 }
 // dónde va cada logo, en la textura de su pieza (x, y desde abajo, ancho, alto) y en el dibujo de los logos
-const LOGOS={'iso':[0.02344, 0.42773, 0.35156, 0.54102],'nom':[0.02344, 0.0332, 0.95312, 0.33008],0:[0.29441, 0.72519, 0.09719, 0.04961, 0.01758, 0.41602, 0.36328, 0.56445],1:[0.41511, 0.91275, 0.16979, 0.0231, 0.01758, 0.02148, 0.96484, 0.35352],11:[0.28045, 0.09961, 0.0691, 0.07078, 0.01758, 0.41602, 0.36328, 0.56445]};
+const LOGOS={'iso':[0.02344, 0.42773, 0.35156, 0.54102],'nom':[0.02344, 0.0332, 0.95312, 0.33008],0:[0.29441, 0.72519, 0.09719, 0.04961, 0.01758, 0.41602, 0.36328, 0.56445],1:[0.41511, 0.91275, 0.16979, 0.0231, 0.01758, 0.02148, 0.96484, 0.35352],11:[0.30034, 0.09953, 0.06731, 0.07095, 0.01758, 0.41602, 0.36328, 0.56445]};
 /* D: diseño vestido. K: colores {c:[…], cuello, tira, logo}, cada uno [r,g,b]. p: momento. tam, px, py: encuadre */
 const claridad=p=>{if(Visor.claro!=null)return Visor.claro;const C=V.luz,i=Math.max(0,Math.min(C.length-2,Math.floor(p))),w=Math.min(1,p-i);return C[i]+(C[i+1]-C[i])*w};
 function dibujar(w,h,D,K,p,tam,panx,pany,conShort,k=0,vuelta=0){
