@@ -1,5 +1,5 @@
 'use strict';
-/* La remera y el short haciendo un revés de pádel, sin nadie adentro. La tela ya viene calculada cuadro por cuadro en modelo.json; acá se la dibuja.
+/* La remera o la musculosa, con el short, haciendo un deporte sin nadie adentro. La tela ya viene calculada cuadro por cuadro (m/<deporte>-<prenda>.json); acá se la dibuja sobre las mallas de m/prenda-<prenda>.json.
    Cada diseño llega como manchas grises (cuánto hay de cada color en cada punto) y los colores se ponen al dibujar: por eso cambiarlos es inmediato. */
 window.Visor=(()=>{
 const COMUN=`#version 300 es
@@ -159,7 +159,7 @@ void main(){
  float hi=max(col.r,max(col.g,col.b));col*=hombro(hi)/max(hi,1e-5);
  frag=vec4(pow(max(col,0.),vec3(.454545))+grano(gl_FragCoord.xy)/190.,1.);
 }`;
-let gl,P={},lug=new Map(),mallas=[],duras={},V,tex=[],filas,buf,mapa,marcasT,palaT,bolaT,pares={},tamano=1;
+let gl,P={},lug=new Map(),duras={},V,vacio,tex=[],buf,mapa,marcasT;const filas=26,mallas=()=>V.mallas;
 const lin=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)),tono=c=>c.map((v,i)=>[.006,.007,.009][i]+.94*v**2.2),OSCURO=[.07,.075,.085];
 const delReves=h=>{const c=tono(h),m=Math.min(...c),k=Math.min(1,Math.max(0,(m-.3)/.4));return OSCURO.map((o,i)=>(o+c[i]*.45)*(1-k)+(c[i]*.8+.04)*k)};
 function armar(v,f){
@@ -175,11 +175,21 @@ async function abrir(b64){
 async function tabla([c,b64],Tipo,por=1){                       // diferencias con el renglón anterior, columna por columna
  const B=await abrir(b64),t=B.length/2,n=t/c,o=new Tipo(t);let i=0;for(let k=0;k<c;k++){let v=0;for(let j=k;j<t;j+=c,i++){const z=B[i]|B[t+i]<<8;v+=(z>>>1)^-(z&1);o[j]=v*por}}return o
 }
-async function leerMovimiento(d){
- const {N,n}=d,B=await abrir(d.tablas.X[1]),t=B.length/2,X=new Int16Array(t),a=new Int32Array(n),w=new Int32Array(n);let i=0;
- for(let e=0;e<3;e++)for(let f=0;f<N;f++){let r=0;for(let p=0,o=3*f*n+e;p<n;p++,i++,o+=3){const z=B[i]|B[t+i]<<8,q=(z>>>1)^-(z&1);r=d.vecino?r+q:q;if(!f)a[p]=r;else a[p]+=w[p]=f===1?r:w[p]+r;X[o]=a[p]}}
- d.X=X;d.Q=await tabla(d.tablas.Q,Float32Array);d.T=await tabla(d.tablas.T,Uint16Array);d.E=await tabla(d.tablas.E,Uint16Array);d.x=new Float32Array(3*n);d.No=new Float32Array(3*n);d.hu=new Float32Array(n);d.h2=new Float32Array(n);d.gr=new Float32Array(n);for(const v of d.E)d.gr[v]++;delete d.tablas;return d
+// la prenda: sus mallas y la tela quieta
+async function prenda(texto){
+ const R=JSON.parse(texto),d=R.find(r=>r.que==='tela'),{n}=d,o={n,q:d.q,etiqueta:d.etiqueta,marco:d.marco,radio:d.radio,mallas:[]};
+ o.Q=await tabla(d.tablas.Q,Float32Array);o.T=await tabla(d.tablas.T,Uint16Array);o.E=await tabla(d.tablas.E,Uint16Array);o.x=new Float32Array(3*n);o.No=new Float32Array(3*n);o.hu=new Float32Array(n);o.h2=new Float32Array(n);o.gr=new Float32Array(n);for(const v of o.E)o.gr[v]++;
+ for(const r of R)if(r!==d)o.mallas.push(await malla(r));
+ const {L,R:Re,U}=o.marco;o.ejes=[Re[0],U[0],L[0],Re[1],U[1],L[1],Re[2],U[2],L[2]];o.foco=L.map(v=>v*1.3);return o
 }
+// el movimiento de esa prenda: dónde está cada punto en cada cuadro
+async function movimiento(texto,n){
+ const d=JSON.parse(texto)[0],{N}=d,B=await abrir(d.X),t=B.length/2,X=new Int16Array(t),a=new Int32Array(n),w=new Int32Array(n);let i=0;
+ if(t!==3*N*n)throw Error('La tela y el movimiento no coinciden');
+ for(let e=0;e<3;e++)for(let f=0;f<N;f++)for(let p=0,o=3*f*n+e;p<n;p++,i++,o+=3){const z=B[i]|B[t+i]<<8,r=(z>>>1)^-(z&1);if(!f)a[p]=r;else a[p]+=w[p]=f===1?r:w[p]+r;X[o]=a[p]}
+ d.X=X;return d
+}
+const usar=(p,m)=>V={...p,...m};
 const bufer=(t,d)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
 async function malla(d){
  const T=d.tablas,v=gl.createVertexArray(),L={e:await tabla(T.e,Int16Array),nl:await tabla(T.nl,Int16Array,16),u:await tabla(T.u,Int16Array,2),luz:await tabla(T.luz,Uint8Array),h:await tabla(T.h,Int8Array),tri:await tabla(T.tri,Uint16Array),bar:await tabla(T.bar,Uint16Array,64),I:await tabla(T.I,Uint16Array),o:T.obra?await tabla(T.obra,Int16Array):null};
@@ -193,6 +203,32 @@ async function dura(d){
  const T=d.tablas,p=await tabla(T.p,Float32Array,1/50000),n=await tabla(T.n,Float32Array,16/32000),q=await tabla(T.u,Float32Array,1/10000),I=await tabla(T.I,Uint16Array),D=new Float32Array(8*d.n),E=36,W=28*E,A=1536*E/44|0;
  for(let i=0;i<d.n;i++){D.set(p.subarray(3*i,3*i+3),8*i);D.set(n.subarray(3*i,3*i+3),8*i+3);let x=q[2*i];if(d.que==='pala')x=x>1.5?(W+3+(x-2)*(A-W-6))/A:x*W/A;D[8*i+6]=x;D[8*i+7]=q[2*i+1]}
  const v=gl.createVertexArray();gl.bindVertexArray(v);bufer(gl.ARRAY_BUFFER,D);for(const [l,c,o] of [[0,3,0],[1,3,12],[2,2,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,gl.FLOAT,false,32,o)}bufer(gl.ELEMENT_ARRAY_BUFFER,I);gl.bindVertexArray(null);return{v,k:d.k}
+}
+// la paleta y la pelota de pádel vienen modeladas; la pelota de fútbol y las mancuernas se arman acá
+const solido=(D,I)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);bufer(gl.ARRAY_BUFFER,new Float32Array(D));for(const [l,c,o] of [[0,3,0],[1,3,12],[2,2,24]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,gl.FLOAT,false,32,o)}bufer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I));gl.bindVertexArray(null);return{v,k:I.length}};
+function balon(){
+ const P=64,Q=32,D=[],I=[];for(let j=0;j<=Q;j++)for(let i=0;i<=P;i++){const t=j/Q*Math.PI,f=i/P*2*Math.PI,s=Math.sin(t),n=[s*Math.cos(f),s*Math.sin(f),Math.cos(t)];D.push(...n.map(x=>.109*x),...n,i/P,1-j/Q)}
+ for(let j=0;j<Q;j++)for(let i=0;i<P;i++){const a=j*(P+1)+i,b=a+P+1;I.push(a,b,a+1,a+1,b,b+1)}
+ // treinta y dos gajos: doce negros de cinco lados y veinte blancos de seis, con la costura hundida
+ const W=768,H=384,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),M=g.createImageData(W,H),A=M.data,o=(1+Math.sqrt(5))/2,un=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},cinco=[],seis=[];
+ for(const s of [1,-1])for(const r of [o,-o])for(const e of [0,1,2]){const v=[0,0,0];v[e]=0;v[(e+1)%3]=s;v[(e+2)%3]=r;cinco.push(un(v))}
+ const lado=2/Math.hypot(1,o);for(let a=0;a<12;a++)for(let b=a+1;b<12;b++)for(let d=b+1;d<12;d++){const q=(x,y)=>Math.abs(Math.hypot(...cinco[x].map((v,e)=>v-cinco[y][e]))-lado)<.01;if(q(a,b)&&q(b,d)&&q(a,d))seis.push(un(cinco[a].map((v,e)=>v+cinco[b][e]+cinco[d][e])))}
+ for(let v=0;v<H;v++){const t=(v+.5)/H*Math.PI,s=Math.sin(t),z=Math.cos(t);for(let h=0;h<W;h++){const f=(h+.5)/W*2*Math.PI,x=s*Math.cos(f),y=s*Math.sin(f);let a=9,b=9,n=false;for(const p of cinco){const d=p[0]*x+p[1]*y+p[2]*z;if(d>.1){const r=2.32744/d;if(r<a){b=a;a=r;n=true}else if(r<b)b=r}}for(const p of seis){const d=p[0]*x+p[1]*y+p[2]*z;if(d>.1){const r=2.26728/d;if(r<a){b=a;a=r;n=false}else if(r<b)b=r}}
+  const k=Math.min(1,Math.max(0,(b-a-.012)/.05)),i=4*(v*W+h),w=n?[24,25,28]:[238,238,235];for(let e=0;e<3;e++)A[i+e]=w[e]*(.45+.55*k)*(n?1:.9+.1*k);A[i+3]=255}}
+ g.putImageData(M,0,0);return{...solido(D,I),t:deImagen(c),brillo:.42,filo:46}
+}
+function mancuerna(){
+ const D=[],I=[],COL=[.125,.375,.625,.875],cara=(ps,n,col)=>{const b=D.length/8;for(const [i,p] of ps.entries())D.push(...p.map(x=>x/100),...(Array.isArray(n[0])?n[i]:n),COL[col],.5);for(let i=1;i<ps.length-1;i++)I.push(b,b+i,b+i+1)},pt=(x,r,a)=>[x,r*Math.cos(a),r*Math.sin(a)];
+ // perfil a lo largo, en cm: [x, radio, color]. Los pesos, de seis caras; el mango, redondo y con una panza
+ const torno=(L,lados,plano)=>{for(let j=0;j<L.length-1;j++){const [x0,r0,c]=L[j],[x1,r1]=L[j+1],nx=(r0-r1)/Math.hypot(x1-x0,r1-r0)*Math.sign(1),nr=(x1-x0)/Math.hypot(x1-x0,r1-r0);for(let i=0;i<lados;i++){const a=(i+.5*0)/lados*2*Math.PI,b=(i+1)/lados*2*Math.PI,m=(a+b)/2,q=w=>[nx,nr*Math.cos(w),nr*Math.sin(w)];if(r0<.001&&r1<.001)continue;const ps=[pt(x0,r0,a),pt(x1,r1,a),pt(x1,r1,b),pt(x0,r0,b)];cara(ps,plano?q(m):[q(a),q(a),q(b),q(b)],c)}}};
+ for(const s of [1,-1]){const L=[[6.3,0,0],[6.3,5.2,0],[7.2,6.2,0],[13.2,6.2,0],[14.2,5.1,0],[14.2,3.9,2],[14.35,3.7,2],[14.35,2.1,0],[14.2,1.9,0],[14.2,0,0]].map(([x,r,c])=>[s*x,r,c]);torno(s>0?L:L.reverse().map((p,i,Q)=>[p[0],p[1],(Q[i+1]||p)[2]]),6,true)}
+ torno([[-6.4,1.35,1],[-4.6,1.35,1],[-3,1.62,1],[0,1.78,1],[3,1.62,1],[4.6,1.35,1],[6.4,1.35,1]],22,false);
+ const c=document.createElement('canvas');c.width=64;c.height=16;const g=c.getContext('2d');['#1b1c1f','#b4b7bb','#ff0000','#e8e8e8'].forEach((h,i)=>{g.fillStyle=h;g.fillRect(16*i,0,16,16)});return{...solido(D,I),t:deImagen(c),brillo:.5,filo:30,tinte:true}
+}
+// lo que lleva cada deporte en el aire, una sola vez
+async function traerCosas(k,texto){
+ if(k==='padel'&&!duras.pala){const R=JSON.parse(texto);for(const r of R)duras[r.que]={...await dura(r),t:deImagen(r.que==='pala'?dibujarPaleta():dibujarPelota()),brillo:r.que==='pala'?1:.12,filo:70,tinte:r.que==='pala'}}
+ if(k==='futbol'&&!duras.balon)duras.balon=balon();if(k==='gym'&&!duras.mancuerna)duras.mancuerna=mancuerna()
 }
 /* ---------- texturas */
 const anis=t=>{const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t};
@@ -214,7 +250,7 @@ function dibujarPelota(){
 // ims: las manchas del diseño, en orden. Quedan en un canal cada una: cuerpo a la izquierda del archivo, manga a la derecha
 const FW=1120,FH=1540,SW=523,SH=900,AN=FW+8+SW;
 function vestir(ims){
- const D={mas:ims.length>4,t:[]},fb=gl.createFramebuffer();gl.useProgram(P.copiar);gl.bindVertexArray(V.vacio);gl.disable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u(P.copiar,'de'),0);
+ const D={mas:ims.length>4,t:[]},fb=gl.createFramebuffer();gl.useProgram(P.copiar);gl.bindVertexArray(vacio);gl.disable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u(P.copiar,'de'),0);
  const hacer=(w,h)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,gl.RGBA8,w,h);orlas(gl.LINEAR_MIPMAP_LINEAR);anis();return t},cuerpo=[hacer(FW,FH)],manga=[hacer(SW,SH)];if(D.mas){cuerpo.push(hacer(FW,FH));manga.push(hacer(SW,SH))}
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const L of [cuerpo,manga])for(const t of L){gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
  ims.forEach((im,k)=>{const s=gl.createTexture(),q=k>>2,c=k&3;gl.bindTexture(gl.TEXTURE_2D,s);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);orlas(gl.LINEAR);gl.colorMask(c===0,c===1,c===2,c===3);
@@ -224,17 +260,14 @@ function vestir(ims){
 }
 const soltar=D=>[...D.cuerpo,...D.manga].forEach(t=>gl.deleteTexture(t));
 /* ---------- arrancar */
-async function empezar(canvas,texto,marcas){
+function empezar(canvas,marcas){
  gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(!gl)throw Error('sin WebGL 2');
- const R=JSON.parse(texto),mov=R.find(r=>r.que==='movimiento');
  P.tela=armar(COMUN+ALOJO,TELA);P.luz=armar(COMUN+ALUZ,NADA);P.duro=armar(DURO+ALOJO,TELA);P.luzDura=armar(DURO+ALUZ,NADA);P.pared=armar(PLANO,PARED);P.borrar=armar(PLANO,BORRAR);P.copiar=armar(PLANO,COPIAR);
- V=await leerMovimiento(mov);V.vacio=gl.createVertexArray();for(const r of R)if(r.tablas){if(r.que==='pala'||r.que==='bola')duras[r.que]=await dura(r);else mallas.push(await malla(r))}
- filas=Math.ceil(V.n/256);buf=new Float32Array(256*filas*8);tex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,256,2*filas);orlas(gl.NEAREST,gl.NEAREST);gl.activeTexture(gl.TEXTURE0);
- marcasT=deImagen(marcas);palaT=deImagen(dibujarPaleta());bolaT=deImagen(dibujarPelota());
+ vacio=gl.createVertexArray();buf=new Float32Array(256*filas*8);tex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,256,2*filas);orlas(gl.NEAREST,gl.NEAREST);gl.activeTexture(gl.TEXTURE0);
+ marcasT=deImagen(marcas);
  const lienzo=(n,prof)=>{const f=gl.createFramebuffer(),t=gl.createTexture();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,null);orlas(prof?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);let z=null;
   if(prof){z=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,z);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,n,n,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);orlas(gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,z,0)}return{f,t,z,n}};
- mapa=[lienzo(1024,true),lienzo(384),lienzo(384)];gl.depthFunc(gl.LEQUAL);
- const {L,R:Re,U}=V.marco;V.ejes=[Re[0],U[0],L[0],Re[1],U[1],L[1],Re[2],U[2],L[2]];V.foco=L.map(v=>v*1.3);return V
+ mapa=[lienzo(1024,true),lienzo(384),lienzo(384)];gl.depthFunc(gl.LEQUAL)
 }
 /* ---------- la tela en un momento: entre cuadro y cuadro sigue una curva */
 // k: de 0, la pose del golpe, a 1, la quieta. vuelta: cuánto la giró quien mira, sobre su propio eje
@@ -257,16 +290,16 @@ function ubicarTela(p,k,vuelta){
 }
 const lugar=new Float32Array(12);
 function deCosa(k,p){                                          // el lugar de la paleta o la pelota: se mezclan los ejes y se vuelven a poner derechos
- const i=Math.floor(p),w=p-i,A=V[k][i],B=V[k][Math.min(i+1,V.N-1)],o=lugar;if(!A||!B)return null;for(let e=0;e<12;e++)o[e]=A[e]+(B[e]-A[e])*w;
+ const i=Math.floor(p),w=p-i,A=V.cosas[k][i],B=V.cosas[k][Math.min(i+1,V.N-1)],o=lugar;if(!A||!B)return null;for(let e=0;e<12;e++)o[e]=A[e]+(B[e]-A[e])*w;
  const c=j=>[o[j],o[3+j],o[6+j]],un=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},x=un(c(0)),y0=c(1),d=x[0]*y0[0]+x[1]*y0[1]+x[2]*y0[2],y=un(y0.map((v,e)=>v-d*x[e])),z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
  for(let e=0;e<3;e++){o[3*e]=x[e];o[3*e+1]=y[e];o[3*e+2]=z[e]}return o
 }
 // dónde va cada logo, en la textura de su pieza (x, y desde abajo, ancho, alto) y en el dibujo de los logos
-const LOGOS={'iso':[0.02344, 0.42773, 0.35156, 0.54102],'nom':[0.02344, 0.0332, 0.95312, 0.33008],'etiqueta':[0.74519, 0.02736, 0.061, 0.03479],0:[0.29441, 0.72519, 0.09719, 0.04961, 0.01758, 0.41602, 0.36328, 0.56445],1:[0.41511, 0.91275, 0.16979, 0.0231, 0.01758, 0.02148, 0.96484, 0.35352],11:[0.28022, 0.16938, 0.06956, 0.07125, 0.01758, 0.41602, 0.36328, 0.56445]};
+const LOGOS={'iso':[0.02344, 0.42773, 0.35156, 0.54102],'nom':[0.02344, 0.0332, 0.95312, 0.33008],0:[0.29441, 0.72519, 0.09719, 0.04961, 0.01758, 0.41602, 0.36328, 0.56445],1:[0.41511, 0.91275, 0.16979, 0.0231, 0.01758, 0.02148, 0.96484, 0.35352],11:[0.28045, 0.09961, 0.0691, 0.07078, 0.01758, 0.41602, 0.36328, 0.56445]};
 /* D: diseño vestido. K: colores {c:[…], cuello, tira, logo}, cada uno [r,g,b]. p: momento. tam, px, py: encuadre */
-const CLARO=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.003,0.008,0.018,0.038,0.074,0.131,0.213,0.321,0.447,0.58,0.704,0.807,0.885,0.936,0.968,0.985,0.994,0.998,0.999,1.0,1.0,0.999,0.999,0.997,0.994,0.989,0.983,0.974,0.965,0.955,0.945,0.935,0.926,0.918,0.912,0.907,0.904,0.904,0.906,0.91,0.915,0.919,0.922,0.922,0.92,0.914,0.906,0.897,0.886,0.872,0.853,0.826,0.788,0.737,0.673,0.596,0.511,0.419,0.328,0.241,0.165,0.104,0.06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],claridad=p=>{if(V.claro!=null)return V.claro;const i=Math.max(0,Math.min(CLARO.length-2,Math.floor(p))),w=Math.min(1,p-i);return CLARO[i]+(CLARO[i+1]-CLARO[i])*w};
+const claridad=p=>{if(Visor.claro!=null)return Visor.claro;const C=V.luz,i=Math.max(0,Math.min(C.length-2,Math.floor(p))),w=Math.min(1,p-i);return C[i]+(C[i+1]-C[i])*w};
 function dibujar(w,h,D,K,p,tam,panx,pany,conShort,k=0,vuelta=0){
- ubicarTela(p,k,vuelta);const g=V.giro,i=Math.floor(p),giro=(g[i]+(g[Math.min(i+1,V.N-1)]-g[i])*(p-i))*Math.PI/180,sx=2*tam/w,sy=2*tam/h,cosas=(k<.7?['pala','bola']:[]).map(c=>[c,deCosa(c,p)&&Float32Array.from(lugar)]).filter(c=>c[1]),ps=mallas.filter(m=>conShort||!m.sh);for(const c of cosas)c[1][11]-=260*k*k;                          // al acomodarse, la paleta se cae de cuadro
+ ubicarTela(p,k,vuelta);const g=V.giro,i=Math.floor(p),giro=(g[i]+(g[Math.min(i+1,V.N-1)]-g[i])*(p-i))*Math.PI/180,sx=2*tam/w,sy=2*tam/h,cosas=(k<.7?Object.keys(V.cosas):[]).filter(c=>duras[c.replace(/\d/,'')]).map(c=>[c.replace(/\d/,''),deCosa(c,p)&&Float32Array.from(lugar)]).filter(c=>c[1]),ps=mallas().filter(m=>conShort||!m.sh);for(const c of cosas)c[1][11]-=260*k*k;                          // al acomodarse, la paleta se cae de cuadro
  
  // desde la luz: sombra propia y sobre la pared
  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,mapa[0].f);gl.viewport(0,0,1024,1024);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -274,14 +307,14 @@ function dibujar(w,h,D,K,p,tam,panx,pany,conShort,k=0,vuelta=0){
  poner(P.luz);enTela(P.luz);for(const m of ps){if(m.adentro||m.m===7||m.m===9)continue;gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.k,gl.UNSIGNED_SHORT,0)}
  gl.depthMask(false);gl.disable(gl.DEPTH_TEST);poner(P.luzDura);for(const [k,o] of cosas){                         // la paleta y la pelota hacen sombra en la pared, no en la prenda: la tapaban en pleno golpe
   enCosa(P.luzDura,o);gl.bindVertexArray(duras[k].v);gl.drawElements(gl.TRIANGLES,duras[k].k,gl.UNSIGNED_SHORT,0)}
- gl.depthMask(true);gl.disable(gl.DEPTH_TEST);gl.useProgram(P.borrar);gl.bindVertexArray(V.vacio);gl.uniform1i(u(P.borrar,'de'),0);gl.bindTexture(gl.TEXTURE_2D,mapa[0].t);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform2f(u(P.borrar,'ancho'),.07/(2*V.radio),.20/(2*V.radio));
+ gl.depthMask(true);gl.disable(gl.DEPTH_TEST);gl.useProgram(P.borrar);gl.bindVertexArray(vacio);gl.uniform1i(u(P.borrar,'de'),0);gl.bindTexture(gl.TEXTURE_2D,mapa[0].t);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform2f(u(P.borrar,'ancho'),.07/(2*V.radio),.20/(2*V.radio));
  for(const [d,o,x,y] of [[mapa[0],mapa[1],1,0],[mapa[1],mapa[2],0,1]]){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.viewport(0,0,o.n,o.n);gl.bindTexture(gl.TEXTURE_2D,d.t);gl.uniform2f(u(P.borrar,'paso'),x,y);gl.drawArrays(gl.TRIANGLES,0,3)}
  // la escena
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(P.pared);gl.bindTexture(gl.TEXTURE_2D,mapa[2].t);gl.uniform1i(u(P.pared,'sombra'),0);gl.uniform2f(u(P.pared,'scale'),sx,sy);gl.uniform2f(u(P.pared,'pan'),panx,pany);gl.uniformMatrix3fv(u(P.pared,'marco'),false,V.ejes);gl.uniform1f(u(P.pared,'radio'),V.radio);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mapa[0].z);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,(D.cuerpo[1]||marcasT));gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,marcasT);gl.activeTexture(gl.TEXTURE0);
  for(const q of [P.tela,P.duro]){
   poner(q);gl.uniform2f(u(q,'scale'),sx,sy);gl.uniform2f(u(q,'pan'),panx,pany);gl.uniform3f(u(q,'foco'),...V.foco);gl.uniform1i(u(q,'art'),0);gl.uniform1i(u(q,'mapa'),1);gl.uniform1i(u(q,'art2'),2);gl.uniform1i(u(q,'marcas'),3);
-  if(q===P.duro){gl.uniform1i(u(q,'modo'),2);for(const [k,o] of cosas){enCosa(q,o);gl.bindTexture(gl.TEXTURE_2D,k==='pala'?palaT:bolaT);gl.uniform3f(u(q,'tinte'),...(k==='pala'?K.tira:[-1,-1,-1]));gl.uniform1f(u(q,'brillo'),k==='pala'?1:.12);gl.uniform1f(u(q,'filo'),70);gl.bindVertexArray(duras[k].v);gl.drawElements(gl.TRIANGLES,duras[k].k,gl.UNSIGNED_SHORT,0)}continue}
+  if(q===P.duro){gl.uniform1i(u(q,'modo'),2);for(const [k,o] of cosas){enCosa(q,o);const d=duras[k];gl.bindTexture(gl.TEXTURE_2D,d.t);gl.uniform3f(u(q,'tinte'),...(d.tinte?K.tira:[-1,-1,-1]));gl.uniform1f(u(q,'brillo'),d.brillo);gl.uniform1f(u(q,'filo'),d.filo);gl.bindVertexArray(duras[k].v);gl.drawElements(gl.TRIANGLES,duras[k].k,gl.UNSIGNED_SHORT,0)}continue}
   enTela(q);gl.uniform1f(u(q,'relleno'),claridad(p));gl.uniform1f(u(q,'ancho'),1.5);gl.uniform4f(u(q,'isoDe'),...LOGOS.iso);gl.uniform4f(u(q,'nomDe'),...LOGOS.nom);gl.uniform1i(u(q,'masCol'),D.mas?1:0);
   const remera=new Float32Array(18),corto=new Float32Array(18);for(let k=0;k<6;k++)remera.set(K.c[k]||[0,0,0],3*k);corto.set([.043,.043,.047]);const rev=delReves(K.fondo||K.c[0]);
   for(const m of ps){
@@ -289,7 +322,7 @@ function dibujar(w,h,D,K,p,tam,panx,pany,conShort,k=0,vuelta=0){
    if(!m.obra){gl.vertexAttrib4f(8,5000,5000,5000,m.adentro?-50:0);gl.vertexAttrib4f(9,0,0,0,100)}
    if(pano){gl.uniform3fv(u(q,'color'),sh?corto:remera);gl.uniform1i(u(q,'copia'),m.j===1?1:0);gl.uniform1f(u(q,'puno'),m.j===2?.8538:9);gl.uniform3f(u(q,'tinte'),...(sh?K.tira:K.cuello));gl.uniform3f(u(q,'reves'),...(sh?OSCURO:rev));gl.uniform1i(u(q,'gira'),m.j===2?1:0);gl.uniform2f(u(q,'cm'),...(sh?[66,52]:m.j===2?[26.16,45]:[56,77]));
     if(!sh){gl.bindTexture(gl.TEXTURE_2D,m.j===2?D.manga[0]:D.cuerpo[0]);if(D.mas){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,m.j===2?D.manga[1]:D.cuerpo[1]);gl.activeTexture(gl.TEXTURE0)}}}
-   const lo=L||[9,9,.1,.1,0,0,.01,.01];gl.uniform4f(u(q,'logoEn'),...lo.slice(0,4));gl.uniform4f(u(q,'logoDe'),...lo.slice(4));gl.uniform4f(u(q,'etiqueta'),...(modo===1&&m.j===0&&!m.adentro?LOGOS.etiqueta:[0,0,0,0]));gl.uniform3f(u(q,'logoCol'),...(sh?[.96,.96,.96]:m.j===1&&K.logo2||K.logo));
+   const lo=L||[9,9,.1,.1,0,0,.01,.01];gl.uniform4f(u(q,'logoEn'),...lo.slice(0,4));gl.uniform4f(u(q,'logoDe'),...lo.slice(4));gl.uniform4f(u(q,'etiqueta'),...(modo===1&&m.j===0&&!m.adentro?V.etiqueta:[0,0,0,0]));gl.uniform3f(u(q,'logoCol'),...(sh?[.96,.96,.96]:m.j===1&&K.logo2||K.logo));
    gl.uniform3f(u(q,'tone'),...(m.m===5?tono(K.cuello):tono([.043,.043,.047]).map(v=>v*(/cinto/.test(m.que)?.85:.5))));gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.k,gl.UNSIGNED_SHORT,0)
   }
  }
@@ -297,5 +330,5 @@ function dibujar(w,h,D,K,p,tam,panx,pany,conShort,k=0,vuelta=0){
 }
 // de los colores de la lista a los del dibujo
 const colores=c=>({c:c.c.map(lin),cuello:lin(c.cuello),tira:lin(c.tira),logo:lin(c.logo)});
-return{colores,empezar,vestir,soltar,dibujar,lin,perdido:()=>!gl||gl.isContextLost()}
+return{colores,empezar,prenda,movimiento,usar,traerCosas,claro:null,vestir,soltar,dibujar,lin,perdido:()=>!gl||gl.isContextLost()}
 })();
