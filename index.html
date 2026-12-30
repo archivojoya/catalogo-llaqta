@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Catálogo LLAQTA 2027</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Elegí tu diseño, cambiale los colores y giralo en 3D.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Catálogo LLAQTA 2027">
+<meta property="og:description" content="Elegí tu diseño, cambiale los colores y giralo en 3D.">
+<meta property="og:url" content="https://archivojoya.github.io/catalogo-llaqta/">
+<meta property="og:image" content="https://archivojoya.github.io/catalogo-llaqta/vista.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="color-scheme" content="light">
+<link rel="preload" href="letra.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Heros;src:url(letra.woff2) format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:Heros;src:url(letra-texto.woff2) format("woff2");font-weight:400;font-display:block}
+:root{--u:1px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{height:100vh;height:100dvh;overflow:hidden;background:#b9b5a9 radial-gradient(120% 90% at 8% 0,#f1ecdb 0,#cfccbf 45%,#8f8c84 100%);font:700 calc(var(--u)*15)/1 Heros,Helvetica,Arial,sans-serif;letter-spacing:-.05em;color:#fff;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+main,canvas,#foto{position:absolute;inset:0;width:100%;height:100%}
+canvas,#foto{opacity:0;transition:opacity .35s}canvas.ya{opacity:1}#foto{object-fit:cover;object-position:50% 46%}#foto.ya{opacity:1}
+.copia{transition:opacity .3s!important;pointer-events:none}
+.vidrio{position:absolute;background:rgba(104,103,100,.32);-webkit-backdrop-filter:blur(calc(var(--u)*14)) saturate(1.25);backdrop-filter:blur(calc(var(--u)*14)) saturate(1.25);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 calc(var(--u)*6) calc(var(--u)*20) rgba(0,0,0,.08)}
+h1.vidrio{background:rgba(84,83,80,.5)}
+h1{top:calc(var(--u)*12);left:calc(var(--u)*12);right:calc(var(--u)*64);height:calc(var(--u)*44);border-radius:calc(var(--u)*15);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*11);font-size:clamp(calc(var(--u)*15),4.6vw,calc(var(--u)*19));letter-spacing:-.055em;white-space:nowrap}
+h1 i{flex:none;width:1px;height:calc(var(--u)*14);background:rgba(255,255,255,.6)}#numero{font-variant-numeric:tabular-nums}
+#escudo{top:calc(var(--u)*64);left:calc(var(--u)*12);right:calc(var(--u)*12);padding:calc(var(--u)*9) calc(var(--u)*14) calc(var(--u)*10);border-radius:calc(var(--u)*15);text-align:center;font-size:clamp(calc(var(--u)*11.5),3.3vw,calc(var(--u)*13));line-height:1.32;letter-spacing:-.03em;text-shadow:0 0 calc(var(--u)*5) rgba(70,68,64,.35);text-wrap:balance}
+#info{top:calc(var(--u)*12);right:calc(var(--u)*12);width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;display:grid;place-items:center;background:rgba(84,83,80,.5)}
+#info svg{width:calc(var(--u)*22);height:calc(var(--u)*22);fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round}
+.cartel{z-index:3;left:calc(var(--u)*12);right:calc(var(--u)*12);margin:auto;max-width:calc(var(--u)*430);padding:calc(var(--u)*20) calc(var(--u)*52) calc(var(--u)*21) calc(var(--u)*20);border-radius:calc(var(--u)*20);background:rgba(48,47,45,.8);font-weight:400;font-size:calc(var(--u)*15);line-height:1.42;letter-spacing:-.012em;text-wrap:pretty;opacity:0;visibility:hidden;transform:translateY(calc(var(--u)*6));transition:opacity .2s,transform .2s,visibility .2s}
+.cartel.ya{opacity:1;visibility:visible;transform:none}.cartel p+p{margin-top:.75em}
+.cartel button{position:absolute;top:calc(var(--u)*6);right:calc(var(--u)*6);width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;display:grid;place-items:center}.cartel button svg{width:calc(var(--u)*18);height:calc(var(--u)*18);fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+#deinfo{top:calc(var(--u)*64);max-height:calc(100% - calc(var(--u)*150));overflow:auto;overscroll-behavior:contain;touch-action:pan-y}#decolor{bottom:calc(var(--u)*86)}
+#velo{position:absolute;inset:0;z-index:2}#velo[hidden]{display:none}
+button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:calc(var(--u)*2) solid #fff;outline-offset:calc(var(--u)*2)}
+.flecha{top:50%;width:calc(var(--u)*44);height:calc(var(--u)*44);margin-top:-22px;border-radius:50%;display:grid;place-items:center}
+.flecha svg{width:calc(var(--u)*20);height:calc(var(--u)*20);fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#antes{left:calc(var(--u)*12)}#despues{right:calc(var(--u)*12)}
+footer{position:absolute;left:0;right:0;bottom:calc(var(--u)*20);display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*8);pointer-events:none}
+footer .vidrio{position:relative;display:flex;align-items:center;height:calc(var(--u)*54);border-radius:calc(var(--u)*27);padding:0 calc(var(--u)*5);pointer-events:auto}
+#colores{display:flex}#colores button,#mas{width:calc(var(--u)*42);height:calc(var(--u)*52);display:grid;place-items:center;border-radius:calc(var(--u)*20)}
+#colores b,#mas b{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.4);transition:transform .2s,box-shadow .2s}
+#mas b{display:grid;place-items:center;border:calc(var(--u)*1.5) solid rgba(255,255,255,.85);box-shadow:none!important;font-size:calc(var(--u)*17);letter-spacing:0;line-height:1}#mas[aria-expanded=true] b{background:rgba(255,255,255,.28)}
+#colores [aria-pressed=true] b{box-shadow:0 0 0 calc(var(--u)*2) #fff,0 0 0 calc(var(--u)*3.5) rgba(0,0,0,.14);transform:scale(1.06)}
+footer #corto{padding:0 calc(var(--u)*18);font-size:calc(var(--u)*16)}#corto[hidden]{display:none}
+#pausa{left:50%;top:50%;width:calc(var(--u)*64);height:calc(var(--u)*64);margin:-32px;border-radius:50%;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .25s}#pausa.ya{opacity:1}#pausa svg{width:calc(var(--u)*24);height:calc(var(--u)*24);fill:#fff}
+#carga{left:50%;bottom:calc(var(--u)*88);transform:translateX(-50%);height:calc(var(--u)*34);padding:0 calc(var(--u)*15);border-radius:calc(var(--u)*17);display:flex;align-items:center;font-size:calc(var(--u)*14);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .25s}#carga[hidden]{display:none}
+#pista{left:50%;bottom:calc(var(--u)*88);transform:translate(-50%,calc(var(--u)*5));height:calc(var(--u)*36);padding:0 calc(var(--u)*16) 0 calc(var(--u)*13);border-radius:calc(var(--u)*18);display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*14);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}#pista.ya{opacity:1;transform:translateX(-50%)}#pista svg{width:calc(var(--u)*19);height:calc(var(--u)*19);fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#escena{touch-action:none;cursor:grab}#escena:active{cursor:grabbing}
+.ancho h1,.ancho #escudo{left:50%;right:auto;transform:translateX(-50%)}.ancho h1{top:calc(var(--u)*22);height:calc(var(--u)*52);padding:0 calc(var(--u)*24);border-radius:calc(var(--u)*17);font-size:calc(var(--u)*22);gap:calc(var(--u)*11)}.ancho h1 i{height:calc(var(--u)*17)}.ancho #escudo{top:calc(var(--u)*82);width:max-content;padding:calc(var(--u)*10) calc(var(--u)*18) calc(var(--u)*11);font-size:calc(var(--u)*14)}.ancho #info{top:calc(var(--u)*22);right:calc(var(--u)*22);width:calc(var(--u)*52);height:calc(var(--u)*52)}.ancho #info svg{width:calc(var(--u)*26);height:calc(var(--u)*26)}.ancho #deinfo{left:auto;right:calc(var(--u)*22);top:calc(var(--u)*84);margin:0;width:calc(var(--u)*400)}.ancho #decolor{bottom:calc(var(--u)*90);width:calc(var(--u)*400)}.ancho .flecha{width:calc(var(--u)*52);height:calc(var(--u)*52);margin-top:-26px}.ancho #antes{left:max(calc(var(--u)*12),calc(50% - calc(var(--u)*390)))}.ancho #despues{right:max(calc(var(--u)*12),calc(50% - calc(var(--u)*390)))}.ancho footer{bottom:calc(var(--u)*28)}
+.angosto #colores button,.angosto #mas{width:min(calc(var(--u)*36),10.4vw)}.angosto #colores b,.angosto #mas b{width:calc(var(--u)*26);height:calc(var(--u)*26)}.angosto footer #corto{padding:0 calc(var(--u)*14);font-size:calc(var(--u)*14.5)}.angosto footer{gap:calc(var(--u)*7);padding:0 calc(var(--u)*6)}
+.bajo h1,.bajo #info{top:calc(var(--u)*8)}.bajo #escudo{display:none}.bajo footer{bottom:calc(var(--u)*8)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="escena">
+<img id="foto" alt="" draggable="false">
+<canvas id="lienzo" role="img" aria-label="Camiseta en 3D haciendo un revés de pádel"></canvas>
+</main>
+<h1 class="vidrio"><span>2027</span><i></i><span>Catálogo LLAQTA</span><i></i><span id="numero" aria-live="polite">001</span></h1>
+<p class="vidrio" id="escudo">Al diseño que elijas, podés colocarle tu escudo/insignia y los sponsors que necesites.</p>
+<button class="vidrio" id="info" aria-label="Información" aria-expanded="false" aria-controls="deinfo"><svg viewBox="0 0 24 24"><path d="M12 11v6.5M12 6.4v.1"/></svg></button>
+<button class="vidrio flecha" id="antes" aria-label="Diseño anterior"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+<button class="vidrio flecha" id="despues" aria-label="Diseño siguiente"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
+<div class="vidrio" id="pausa" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+<div class="vidrio" id="carga" role="status" hidden></div>
+<div class="vidrio" id="pista"><svg viewBox="0 0 24 24"><path d="M7 8.5L3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5M3.8 12h16.4"/></svg>Arrastrá para girarla</div>
+<footer>
+<div class="vidrio"><div id="colores" role="group" aria-label="Colores"></div><button id="mas" aria-label="Otros colores" aria-expanded="false" aria-controls="decolor"><b>?</b></button></div>
+<button class="vidrio" id="corto">Agregar short</button>
+</footer>
+<div id="velo" hidden></div>
+<section class="vidrio cartel" id="decolor" role="dialog" aria-label="Otros colores">
+<p>Por un costo adicional, podés reemplazar los colores disponibles por los que identifiquen a tu equipo y lograr así un diseño más personalizado.</p>
+<button aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
+<section class="vidrio cartel" id="deinfo" role="dialog" aria-label="Información">
+<p>Este catálogo presenta nuestros diseños exclusivos para trabajos personalizados de clubes y equipos. Acá podés encontrar una variedad de opciones para crear tu propia identidad única. Es importante destacar que este catálogo es diferente a nuestra línea de ropa de stock.</p>
+<p>Estos diseños están realizados específicamente para satisfacer las necesidades de tu equipo o club, permitiéndote crear una imagen personalizada. En las siguientes páginas, podés elegir entre una amplia gama de estilos para inspirarte y crear tu propia identidad.</p>
+<p>No dudes en contactarnos para ayudarte a llevar adelante tus ideas. Estamos acá para ayudarte.</p>
+<button aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
+<script src="catalogo.js"></script>
+<script src="visor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
